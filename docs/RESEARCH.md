@@ -72,7 +72,79 @@ The current version samples 14 points (4 per horizontal edge, 3 per vertical) fo
 
 ### Hardware availability
 
-The functions exist in `libvideoenhance.so` on every tested model, but the measurement block itself depends on the SoC. On a Q6F (Q4 Lite processor) `ppi_ve_get_rgb_measure_condition` returns an error, so this method does not work there ([#2](https://github.com/exzos28/tizen-os-ambilight/issues/2)). A software fallback through `libcapi-video-capture.so` was looked at and is blocked for now: on that TV the library is present but fails to load from a service app, and it only exports C++ `VideoCapture` methods, which would need a native C shim rather than P/Invoke.
+There are two distinct failure modes. Missing exports prevent the service from calling
+the measurement API at all; available exports can still report unavailable hardware.
+On a Q6F (Q4 Lite processor), `ppi_ve_get_rgb_measure_condition` exists but returns an
+error ([#2](https://github.com/exzos28/tizen-os-ambilight/issues/2)). A software fallback
+through `libcapi-video-capture.so` was looked at and is blocked for now: on that TV the
+library is present but fails to load from a service app, and it only exports C++
+`VideoCapture` methods, which would need a native C shim rather than P/Invoke.
+
+The UE50AU9000UXRU (2021, Tizen 6.0, firmware `T-NKLADEUC-2330.2, BT-S`) reports
+`failure=symbols` with app/service 1.4.2: all three operations are missing after trying
+the `ppi_ve_`, `ve_` and `cs_ve_` aliases
+([#54](https://github.com/exzos28/tizen-os-ambilight/issues/54)). This is not a measurement
+call returning a hardware error. No alternative ABI or working capture backend has been
+verified for this model. Use
+[`capture_exports.py`](../tools/README.md#capture_exportspy--inspect-native-capture-exports)
+on readable library copies to inspect exports and dependencies; candidate signatures
+still need verification before adding aliases.
+
+#### AU9000 file inspection (2026-12-05)
+
+Read-only SDB file transfer from the reported UE50AU9000UXRU confirmed Tizen 6.0,
+ARMv7 and `intershell_support:disabled`, but `filesync_support:pushpull`. A Linux
+shell was not needed to obtain the libraries. `/etc/tizen-release` reports
+`BUILD_ID=T-NKLADEUC-REL-202609250627`.
+
+| File on TV | Size (bytes) | SHA-256 |
+|---|---:|---|
+| `/usr/lib/libvideoenhance.so` | 19796 | `90d9cf13fa7c935d7cc87589b605043d2c6732fead8b0f33958b3cfa6c7932bd` |
+| `/usr/lib/libave.so` | 200552 | `ea10699dfffe3adc370ecaf14bdc7436c67b14df2c00311da3eb8cce189aa4da` |
+| `/usr/lib/libcapi-video-capture.so` | 13840 | `8a185660b967b18829ffbe53ad77eaaa09276c59e56581ee5f31f555573b9931` |
+| `/usr/lib/libvideo-capture.so.0` | 24104 | `d994127de71e853624ba47f6852ce3a74a926d6321a021dac3ea88b07dce3483` |
+
+The copied `libvideoenhance.so` has none of the nine known RGB measurement aliases
+in its defined dynamic exports. It contains a runtime path to `/usr/lib/libave.so`,
+which also has none of those aliases. This confirms the reported symbol failure;
+adding another library path alone does not provide the existing API.
+
+There is a separate candidate for further investigation: `libcapi-video-capture.so`
+exports C++ `VideoCapture` methods and depends on `libvideo-capture.so.0`. On this
+firmware the latter **also exports C entry points**, including
+`secvideo_api_capture_screen`, `secvideo_api_capture_screen_video_only`,
+`secvideo_api_capture_video_main` and `secvideo_api_capture_is_protect`. Its runtime
+implementation path is `/usr/lib/libvideo-capture-impl-sec.so`, which was readable
+too. These are capture operations, not drop-in aliases for RGB block measurement.
+File inspection alone does not establish that the libraries load in an ordinary
+service, that the device nodes are accessible to it, or that frames can be read.
+
+A separate diagnostic service targeting `tizen60` was installed and executed on
+the TV through the official SDB and Tizen Core CLI. With the SDK's default Tizen
+**Public** distributor certificate, on runtime .NET `3.1.3`:
+
+- `dlopen(RTLD_NOW)` succeeds for `libvideoenhance.so`, `libave.so`,
+  `libvideo-capture.so.0` and `libcapi-video-capture.so`.
+- The first two expose none of the nine known RGB measurement aliases at runtime.
+- `secvideo_api_capture_is_protect(int*)` resolves through `libvideo-capture.so.0`
+  and returns `-95`. Its output value is not a successful protection-status result.
+- Loading `libvideo-capture-impl-sec.so` fails with
+  `libtzcapturec.so: cannot open shared object file: Operation not permitted`.
+
+The probe was then re-signed with a newly provisioned **Samsung Partner** certificate
+bound to this TV's DUID, installed and executed again. The same calls produced an
+identical report, including return code `-95` and the `libtzcapturec.so` loading denial.
+The probe declared `http://developer.samsung.com/privilege/contentanalysis` in both runs.
+See the [runtime report](research/au9000-runtime.json). The SDK's legacy Tizen Partner
+signer was also tried separately; installation was rejected with `[118, -12]`,
+`Invalid certificate chain`. That failed installation is distinct from the successful
+Samsung Partner test.
+
+No frame-capture functions or screen-lock functions were invoked. These results
+demonstrate a loading/permission obstacle under both tested signing profiles, not
+absence of capture hardware. Full capture ABI validation and an accessible capture
+backend remain open before implementing a fallback. No root access, firmware changes
+or changes to the installed Ambilight package were used.
 
 ### Measured TV parameters
 - Resolution: 3840x2160 (4K)

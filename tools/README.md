@@ -1,6 +1,41 @@
 # Tools
 
-Desktop helpers for developing and debugging without the full chain. Both need only Python 3 (standard library; `server.py` uses tkinter).
+Desktop helpers for developing and debugging without the full chain. `server.py` and `led_tester.py` need only Python 3 (standard library; `server.py` uses tkinter).
+
+## `capture_exports.py` — inspect native capture exports
+
+For `CaptureError failure=symbols`, inspect copies of the TV's native libraries before
+adding aliases to `Capture.cs`. This tool reads ELF files locally; it never loads a library
+or invokes its functions. Works on macOS, Linux and Windows with Python 3 and `pyelftools`:
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install pyelftools
+.venv/bin/python tools/capture_exports.py /path/to/libvideoenhance.so > capture-exports.json
+```
+
+On Windows, use `.venv\\Scripts\\python.exe`. Multiple local library paths may be passed.
+The JSON records file hashes, architecture, dependencies, defined dynamic exports with
+`rgb`, `measure` or `capture` in their names, and the nine aliases currently tried by the
+service. Undefined imports, local symbols and hidden symbols are excluded. Export types
+are included: a name alone does not establish a callable function or its ABI. Missing
+dynamic symbol sections produce an explicit error, rather than a false "no exports" result.
+
+To obtain files, first connect with `sdb connect <tv-ip>:26101`, then check
+`sdb devices` and `sdb -s <serial> capability`. Developer Mode must have the **computer's**
+IP in *Host PC IP*, followed by a TV restart. Developer Mode does not guarantee a Linux
+shell or permission to pull system files on retail TVs. If allowed, start with:
+
+```sh
+sdb -s <serial> pull /usr/lib/libvideoenhance.so ./libvideoenhance.so
+```
+
+A failed pull does not prove that the file is absent. If access is denied, keep the SDB
+error and use an app running with ordinary app permissions for further diagnostics;
+do not infer hardware availability from SDB permissions. If other readable candidate
+libraries are found, inspect them too, particularly dependencies named by this report.
+An exported alias still needs signature and struct-layout verification before calling it,
+then testing on the real TV. Do not commit copied Samsung binaries to this repository.
 
 ## `server.py` — TV frame viewer and log receiver
 

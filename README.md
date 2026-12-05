@@ -58,6 +58,7 @@ The app installs on Tizen 5.5 and later (2020+ TVs). Capture also needs the pict
 | S90C | 2023 | 7.0 | ✅ [#15](https://github.com/exzos28/tizen-os-ambilight/issues/15) |
 | S95B | 2022 | 6.5 | ✅ [#14](https://github.com/exzos28/tizen-os-ambilight/issues/14) |
 | BU8000 | 2022 | 6.5 | ❌ [#16](https://github.com/exzos28/tizen-os-ambilight/issues/16) |
+| UE50AU9000UXRU | 2021 | 6.0 | ❌ [#54](https://github.com/exzos28/tizen-os-ambilight/issues/54) |
 | Q90T | 2020 | 5.5 | ❌ [#38](https://github.com/exzos28/tizen-os-ambilight/issues/38) |
 | Q6F | — | — | ⚠️ [#2](https://github.com/exzos28/tizen-os-ambilight/issues/2) |
 

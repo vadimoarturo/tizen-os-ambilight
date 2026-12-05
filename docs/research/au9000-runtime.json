@@ -1,0 +1,60 @@
+{
+  "context": {
+    "date": "2026-12-05",
+    "model": "UE50AU9000UXRU",
+    "software_version": "T-NKLADEUC-2330.2, BT-S",
+    "platform": "Tizen 6.0 / ARMv7",
+    "build_id": "T-NKLADEUC-REL-202609250627",
+    "requested_privilege": "http://developer.samsung.com/privilege/contentanalysis",
+    "signing_profiles_tested": [
+      "Tizen SDK default Public",
+      "Samsung Partner bound to the TV DUID"
+    ],
+    "comparison": "Both successful installations produced identical probe reports.",
+    "limitations": "No frame capture or screen locking was invoked. Nonzero protection_query_ret makes protection_query_value inconclusive."
+  },
+  "report": {
+    "state": "complete",
+    "version": "0.1.1",
+    "runtime": "3.1.3",
+    "report_path": "/opt/usr/home/owner/apps_rw/AU9000Diag/data/probe-report.json",
+    "libraries": [
+      {
+        "library": "libvideoenhance.so",
+        "loaded_now": true,
+        "exports": []
+      },
+      {
+        "library": "libave.so",
+        "loaded_now": true,
+        "exports": []
+      },
+      {
+        "library": "libvideo-capture.so.0",
+        "loaded_now": true,
+        "exports": [
+          "secvideo_api_capture",
+          "secvideo_api_capture_screen",
+          "secvideo_api_capture_is_protect"
+        ],
+        "protection_query_ret": -95,
+        "protection_query_value": 0
+      },
+      {
+        "library": "libcapi-video-capture.so",
+        "loaded_now": true,
+        "exports": [
+          "secvideo_api_capture",
+          "secvideo_api_capture_screen",
+          "secvideo_api_capture_is_protect"
+        ]
+      },
+      {
+        "library": "libvideo-capture-impl-sec.so",
+        "loaded_now": false,
+        "dlerror": "libtzcapturec.so: cannot open shared object file: Operation not permitted",
+        "lazy_load": "Unable to load shared library 'libvideo-capture-impl-sec.so' or one of its dependencies. In order to help diagnose loading problems, consider setting the LD_DEBUG environment variable: libtzcapturec.so: cannot open shared object file: Operation not permitted"
+      }
+    ]
+  }
+}
